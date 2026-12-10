@@ -1,0 +1,86 @@
+{
+  "brand": "Clear Hour",
+  "networks": [
+    {
+      "name": "clear_hour",
+      "front_man": "clear_hour_assistant",
+      "hocon": "./clear_hour.network.json",
+      "description": "Ask when the air is good enough to be outside: live PM2.5, PM10, ozone and NO2 against the WHO target you pick, the windows that qualify, and an outdoor plan kept in your browser.",
+      "tags": [
+        "agentified-website",
+        "air-quality",
+        "health",
+        "open-data"
+      ],
+      "sample_queries": [
+        "Is the air good for a run at 4pm in Incheon?",
+        "When is the cleanest two hours to take my daughter outside tomorrow?",
+        "What is the PM2.5 level where I am now, against the WHO guideline?",
+        "Plan a three-hour walk for Saturday morning, and tell me its share of a day's budget.",
+        "Should I cancel the picnic because of rain or ozone?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "This site calls no partner networks. Other sites read it through the action bridge."
+  },
+  "agent_mcp": {
+    "protocol": "clear-hour-agent-mcp/v1",
+    "network": "clear_hour",
+    "front_man": "clear_hour_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade would need an application host."
+  },
+  "theme": {
+    "primary": "#0b6b62"
+  },
+  "linking": {
+    "protocol": "clear-hour-link/v1",
+    "exports": [
+      {
+        "network": "clear_hour",
+        "front_man": "clear_hour_assistant",
+        "aliases": [
+          "clear_hour",
+          "clear_hour_assistant"
+        ],
+        "url": "clear_hour"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_air_state",
+      "search_place",
+      "set_place",
+      "set_target",
+      "find_clean_windows",
+      "plan_outing",
+      "cancel_plan",
+      "refresh_air"
+    ]
+  }
+}

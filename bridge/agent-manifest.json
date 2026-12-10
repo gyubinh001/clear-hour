@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "clear_hour"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}

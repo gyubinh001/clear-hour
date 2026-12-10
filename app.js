@@ -40,6 +40,13 @@ export class App {
     storm: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 13.8h9.3a3.6 3.6 0 0 0 .3-7.2A5.1 5.1 0 0 0 7 5.5a3.9 3.9 0 0 0 .2 8.3z"/><path d="M12.6 15.2l-2.2 3.4h2.1l-1 2.8 3.2-3.9h-2.1z"/></svg>',
   };
 
+  /**
+   * Create the page object and make it the current one, which the site actions use.
+   */
+  constructor() {
+    App.page = this;
+  }
+
   /** The page state, as the page itself keeps it. */
   state = {
     place: null,
@@ -59,7 +66,7 @@ export class App {
    * Start the page: read what was saved, load the place if there is one, draw it all.
    */
   static async start() {
-    App.page = new App();
+    new App();
     App.page.restore();
     App.page.bind();
     App.page.render();
@@ -670,7 +677,9 @@ export class App {
       const inWindow = best ? hour.time >= best.start && hour.time < best.end : false;
       const bar = document.createElement("div");
       bar.className = `ribbon-bar is-${band}${inWindow ? " is-window" : ""}`;
-      bar.style.setProperty("--h", `${height}%`);
+      if (bar.style?.setProperty) {
+        bar.style.setProperty("--h", `${height}%`);
+      }
       const label = `${hour.time.replace("T", " ")}: PM2.5 ${value} µg/m³${inWindow ? ", in your best window" : ""}`;
       bar.title = label;
       bar.setAttribute("aria-label", label);
@@ -755,9 +764,9 @@ export class App {
     plan.className = "button button-quiet";
     plan.dataset.planStart = window.start;
     plan.dataset.planDuration = `${window.durationMinutes}`;
-    plan.dataset.planLabel = `${window.durationMinutes / 60} h outside in ${App.page.state.place?.name || "this place"}`;
+    plan.dataset.planLabel = `${window.durationMinutes / 60} h outside in ${this.state.place?.name || "this place"}`;
     plan.textContent = "Plan this outing";
-    plan.disabled = App.page.state.plans.some((entry) => entry.start === window.start);
+    plan.disabled = this.state.plans.some((entry) => entry.start === window.start);
     if (plan.disabled) {
       plan.textContent = "In your plan";
     }

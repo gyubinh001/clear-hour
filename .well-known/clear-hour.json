@@ -1,0 +1,18 @@
+{
+  "protocol": "clear-hour-link/v1",
+  "exports": [
+    {
+      "network": "clear_hour",
+      "front_man": "clear_hour_assistant",
+      "aliases": [
+        "clear_hour",
+        "clear_hour_assistant"
+      ],
+      "url": "clear_hour"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
