@@ -292,10 +292,12 @@ code { font-family: var(--mono); font-size: 0.88em; background: var(--sky); padd
 .ribbon-target::after {
   content: "target";
   position: absolute;
-  right: 0;
-  top: -1.15em;
-  font-size: 0.68rem;
-  letter-spacing: 0.08em;
+  left: 0;
+  top: -1.35em;
+  padding: 0 4px;
+  background: var(--paper-raised);
+  font-size: 0.66rem;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--ink-faint);
 }
