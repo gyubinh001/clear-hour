@@ -670,6 +670,10 @@ export class App {
     const upcoming = hours.filter((hour) => new Date(`${hour.time}:00`).getTime() + 3600 * 1000 > now).slice(0, 24);
     const best = state.windows[0] || null;
     const scale = Math.max(level.pm25 * 1.8, ...upcoming.map((hour) => hour.pm25 || 0), 1);
+    const targetLine = document.createElement("div");
+    targetLine.className = "ribbon-target";
+    targetLine.style.bottom = `${Math.min(100, Math.round((level.pm25 / scale) * 100))}%`;
+    targetLine.setAttribute("aria-hidden", "true");
     const bars = upcoming.map((hour) => {
       const value = hour.pm25 ?? 0;
       const height = Math.max(4, Math.round((value / scale) * 100));
@@ -686,11 +690,23 @@ export class App {
       bar.innerHTML = '<span></span>';
       return bar;
     });
-    host.replaceChildren(...bars);
+    const ticks = upcoming.map((hour) => {
+      const tick = document.createElement("span");
+      tick.className = "ribbon-tick";
+      tick.textContent = hour.time.slice(14, 16) === "00" ? hour.time.slice(11, 13) : "";
+      return tick;
+    });
+    const axis = document.createElement("div");
+    axis.className = "ribbon-axis";
+    axis.setAttribute("aria-hidden", "true");
+    axis.append(...ticks);
+    host.replaceChildren(targetLine, ...bars, axis);
     if (caption) {
       const first = upcoming[0];
       const last = upcoming[upcoming.length - 1];
-      caption.textContent = `Next 24 hours, ${first.time.slice(11, 16)} to ${last.time.slice(11, 16)} on ${weekdayLabel(first.time)}. Line at ${level.pm25} µg/m³ is the ${level.label}.`;
+      const startDay = weekdayLabel(first.time).toLowerCase();
+      const endDay = weekdayLabel(last.time).toLowerCase();
+      caption.textContent = `Next 24 hours: ${first.time.slice(11, 16)} ${startDay} to ${last.time.slice(11, 16)} ${endDay}. The line is the ${level.label} at ${level.pm25} µg/m³.`;
     }
     const legend = document.querySelector("#ribbon-legend");
     if (legend) {
@@ -743,8 +759,8 @@ export class App {
     const metrics = document.createElement("dl");
     metrics.className = "window-metrics";
     const rows = [
-      ["PM2.5", `${window.pm25Mean} µg/m³ avg · ${window.pm25Max} max`],
-      ["Share of a day's budget", `${window.budgetShare}%`],
+      ["PM2.5", `${window.pm25Mean} avg · ${window.pm25Max} peak`],
+      ["Day's budget used", `${window.budgetShare}%`],
       ["Weather", [window.temperature !== null ? `${window.temperature}°C` : "", window.weather, window.precipProbability !== null ? `${window.precipProbability}% rain` : ""].filter(Boolean).join(" · ")],
     ];
     for (const [term, value] of rows) {

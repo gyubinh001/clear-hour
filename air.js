@@ -267,10 +267,13 @@ export async function fetchConditions(latitude, longitude) {
 /**
  * Pick the best hours to be outside, from the conditions just read.
  *
- * A window is a run of whole hours where every hour is at or under the target's PM2.5,
- * ozone and NO2 levels and under the rain chance. With daylightOnly, it also stays
- * between sunrise and sunset. Runs shorter than the outing are skipped. Windows are
- * ranked by their average PM2.5, then by starting earlier.
+ * A window is a run of whole hours where every hour is at or under the target's PM2.5
+ * and ozone levels and under the rain chance. With daylightOnly, it also stays between
+ * sunrise and sunset. Runs shorter than the outing are skipped. Windows are ranked by
+ * their average PM2.5, then by starting earlier, and never overlap each other.
+ *
+ * NO2 is reported with every window but does not disqualify an hour: the WHO value is a
+ * 24-hour average meant for a busy road, and a park hour rarely meets it.
  *
  * :param conditions: The result of fetchConditions().
  * :param options: {target: "aqg"|"it4"|"it3", durationMinutes, day, daylightOnly, now}
@@ -332,14 +335,9 @@ export function findWindows(conditions, options = {}) {
   }
   const spread = [];
   for (const window of unique) {
-    // Skip a window that starts inside one already picked.
-    const inside = spread.some((picked) => {
-      const start = new Date(`${picked.start}:00:00`).getTime();
-      const end = new Date(`${picked.end}:00:00`).getTime();
-      const thisStart = new Date(`${window.start}:00:00`).getTime();
-      return thisStart >= start && thisStart < end;
-    });
-    if (!inside) {
+    // Skip a window that overlaps one already picked, so the cards are different hours.
+    const overlaps = spread.some((picked) => window.start < picked.end && window.end > picked.start);
+    if (!overlaps) {
       spread.push(window);
     }
     if (spread.length === 3) {
@@ -397,7 +395,7 @@ export function windowReason(run, level) {
   const pmMax = round(maximum(run, "pm25"), 1);
   const rain = round(maximum(run, "precipProbability"), 0);
   const wind = round(mean(run, "wind"), 1);
-  const parts = [`PM2.5 stays at or below the ${level.label.toLowerCase()} of ${level.pm25} µg/m³, averaging ${pm} and peaking at ${pmMax}`];
+  const parts = [`PM2.5 stays at or below the ${level.label} of ${level.pm25} µg/m³, averaging ${pm} and peaking at ${pmMax}`];
   if (Number.isFinite(rain)) {
     parts.push(`rain chance up to ${rain}%`);
   }
@@ -421,9 +419,6 @@ function hourOk(hour, level, day, daylightOnly) {
     return false;
   }
   if (hour.ozone !== null && hour.ozone > level.ozone) {
-    return false;
-  }
-  if (hour.no2 !== null && hour.no2 > level.no2) {
     return false;
   }
   if (hour.precipProbability !== null && hour.precipProbability > MAX_PRECIP_PROBABILITY) {

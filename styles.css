@@ -258,20 +258,49 @@ code { font-family: var(--mono); font-size: 0.88em; background: var(--sky); padd
 /* ---------- ribbon ---------- */
 
 .ribbon {
+  position: relative;
   display: flex;
   align-items: flex-end;
   gap: 4px;
   height: 148px;
-  margin-top: 26px;
-  padding: 0 2px;
+  margin-top: 34px;
+  padding: 0 2px 18px;
   border-bottom: 1px solid var(--line-strong);
 }
-.ribbon[data-empty="true"] { height: 60px; border-bottom-style: dashed; }
+.ribbon-target {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed var(--line-strong);
+  pointer-events: none;
+}
+.ribbon-target::after {
+  content: "target";
+  position: absolute;
+  right: 0;
+  top: -1.15em;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+.ribbon-axis {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  gap: 4px;
+  font-size: 0.68rem;
+  color: var(--ink-faint);
+}
+.ribbon-tick { flex: 1 1 0; text-align: left; }
+.ribbon[data-empty="true"] { height: 60px; border-bottom-style: dashed; padding-bottom: 0; }
 
 .ribbon-bar {
   position: relative;
   flex: 1 1 0;
-  height: 100%;
+  height: calc(100% - 18px);
   display: flex;
   align-items: flex-end;
   min-width: 6px;
@@ -467,3 +496,4 @@ code { font-family: var(--mono); font-size: 0.88em; background: var(--sky); padd
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; scroll-behavior: auto !important; }
 }
+.section-note { margin-top: 14px; font-size: 0.82rem; color: var(--ink-faint); max-width: 760px; }
