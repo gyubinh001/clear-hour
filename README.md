@@ -31,6 +31,7 @@ agent sites can call, and `.well-known/` discovery files.
 | `bridge/bridge-actions.js` | The two reads other agent sites get through the action bridge |
 | `runtime/` | The reference Open Agentic Web browser runtime, copied unchanged from the Cognizant `agentify-website` starter |
 | `.well-known/`, `agent-mcp.json` | Discovery files written by the build |
+| `fonts/` | A subset of Liberation Sans (SIL OFL) so the page sets the same type everywhere |
 | `tests/` | Node tests: the network, the actions, the maths and the page operations |
 
 ## The agent network
@@ -80,11 +81,13 @@ node skills/agentify-website/scripts/check_partner.mjs https://gyubinh001.github
 
 ## How the decision is made
 
-1. A **window** is a run of whole hours where every hour is at or below the target's PM2.5,
-   ozone and NO2 levels and under a 60% chance of rain; with daylight only on, it also sits
+1. A **window** is a run of whole hours where every hour is at or below the target's PM2.5
+   and ozone levels and under a 60% chance of rain; with daylight only on, it also sits
    between sunrise and sunset. Runs shorter than the outing are skipped.
-2. Windows are **ranked by average PM2.5**; overlapping runs are folded into the better one, so
-   three cards mean three different times of day.
+2. Windows are **ranked by average PM2.5**; a window that overlaps one already picked is left
+   out, so three cards mean three different times of day. Nitrogen dioxide is reported with
+   every window but never disqualifies an hour: the WHO value is a 24-hour average meant for a
+   busy road, and a park hour rarely meets it.
 3. A **day's budget** is the target times 24 hours. A two-hour window at 8 µg/m³ uses 16 of the
    360 µg·h/m³ a day allows at the WHO guideline. It compares hours; it is not a medical dose.
 4. Targets are the published WHO 2021 values: guideline (PM2.5 15, PM10 45, ozone 100, NO2 25
