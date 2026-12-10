@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clear Hour — the cleanest hour to be outside</title>
+<meta name="description" content="Clear Hour reads live air quality and weather for a place, then finds the hours that stay under the WHO air quality guideline you choose. An open agentic web page: its agent network can be called by other agent sites.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="assistant.css">
+<script type="module" src="app.js"></script>
+<script type="module" src="site.js"></script>
+</head>
+<body>
+<a class="skip" href="#windows">Skip to the windows</a>
+
+<header class="site-header">
+  <a class="wordmark" href="./">
+    <span class="wordmark-mark" aria-hidden="true"></span>
+    Clear Hour
+  </a>
+  <nav class="site-nav" aria-label="Sections">
+    <a href="#how">How it decides</a>
+    <a href="#agents">For agents</a>
+    <a href="#assistant">Ask it</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <p class="eyebrow">An open agentic web page</p>
+    <h1>Find the cleanest hour<br>to be outside.</h1>
+    <p class="lede">
+      Clear Hour reads the next three days of air quality and weather for a place, then
+      shows the hours that stay under the air quality limit you choose. For a walk, a run,
+      a school break, or a lung that notices.
+    </p>
+
+    <form id="place-form" class="place-form" role="search">
+      <label class="sr-only" for="place-input">Place</label>
+      <input id="place-input" name="place" type="search" placeholder="Town, city or region — try Incheon" autocomplete="off" enterkeyhint="search">
+      <button class="button button-primary" type="submit">Find the hour</button>
+      <button class="button button-outline" type="button" id="locate-button">Use my location</button>
+    </form>
+    <p id="status" class="status-line" role="status" hidden></p>
+    <div id="place-results" class="place-results"></div>
+    <div id="suggested" class="suggested" aria-label="Example places">
+      <span>Try</span>
+      <button type="button" data-place="Incheon">Incheon</button>
+      <button type="button" data-place="Seoul">Seoul</button>
+      <button type="button" data-place="London">London</button>
+      <button type="button" data-place="New York">New York</button>
+      <button type="button" data-place="Delhi">Delhi</button>
+      <button type="button" data-place="Nairobi">Nairobi</button>
+    </div>
+  </section>
+
+  <section class="panel" id="today" aria-labelledby="today-heading">
+    <div class="panel-head">
+      <div>
+        <h2 id="today-heading">The day ahead</h2>
+        <p id="place-current" class="place-current">No place yet.</p>
+      </div>
+      <div class="target" role="group" aria-label="Air quality target">
+        <span class="target-label">Target</span>
+        <div id="target-group" class="target-group">
+          <button type="button" data-target="aqg" aria-pressed="true">WHO guideline</button>
+          <button type="button" data-target="it4" aria-pressed="false">IT-4</button>
+          <button type="button" data-target="it3" aria-pressed="false">IT-3</button>
+        </div>
+      </div>
+    </div>
+    <p id="target-note" class="target-note"></p>
+    <div id="ribbon" class="ribbon" role="img" aria-label="Hourly fine-particle levels for the next 24 hours"></div>
+    <p id="ribbon-caption" class="ribbon-caption"></p>
+    <p id="ribbon-legend" class="ribbon-legend"></p>
+
+    <div class="controls">
+      <label>Outing
+        <select id="duration">
+          <option value="60">1 hour</option>
+          <option value="120" selected>2 hours</option>
+          <option value="180">3 hours</option>
+          <option value="240">4 hours</option>
+          <option value="360">6 hours</option>
+        </select>
+      </label>
+      <label>Period
+        <select id="day">
+          <option value="next48" selected>Next two days</option>
+          <option value="today">Today</option>
+          <option value="tomorrow">Tomorrow</option>
+        </select>
+      </label>
+      <label class="check">
+        <input type="checkbox" id="daylight" checked>
+        Daylight only
+      </label>
+    </div>
+  </section>
+
+  <section class="section" id="windows" aria-labelledby="windows-heading">
+    <div class="section-head">
+      <h2 id="windows-heading">Your windows</h2>
+      <p>Whole hours that stay under your target, ranked by their average PM2.5. Each card says what it would use of a day's exposure budget.</p>
+    </div>
+    <div id="window-list" class="window-list"></div>
+  </section>
+
+  <section class="section" id="air" aria-labelledby="air-heading">
+    <div class="section-head">
+      <h2 id="air-heading">What is in the air now</h2>
+      <p id="air-stamp">Waiting for a place.</p>
+    </div>
+    <div id="pollutant-grid" class="pollutant-grid"></div>
+  </section>
+
+  <section class="section" id="plans" aria-labelledby="plans-heading">
+    <div class="section-head">
+      <h2 id="plans-heading">Your outdoor plan</h2>
+      <p>Kept in this browser only. Nothing is sent anywhere, and nothing is booked.</p>
+    </div>
+    <ul id="plan-list" class="plan-list"></ul>
+  </section>
+
+  <section class="section prose" id="how" aria-labelledby="how-heading">
+    <div class="section-head">
+      <h2 id="how-heading">How it decides</h2>
+    </div>
+    <p id="about-copy">
+      Clear Hour is a page about one question: when, today, is the air good enough for the
+      thing you want to do outside? It reads two public services in your own browser — the
+      Open-Meteo air-quality model for PM2.5, PM10, ozone and nitrogen dioxide, and the
+      Open-Meteo weather forecast for temperature, wind, rain chance and daylight — and
+      compares them with the World Health Organization's 2021 air quality guideline values.
+      No account, no key, and no server of ours in between.
+    </p>
+    <ol class="rules">
+      <li><strong>A window is a run of whole hours.</strong> Every hour in it must be at or below your target for PM2.5, ozone and nitrogen dioxide, and below a 60% chance of rain. With daylight only on, it must also sit between sunrise and sunset.</li>
+      <li><strong>Windows are ranked by average PM2.5</strong>, and windows that overlap are folded into the better one, so three cards mean three different times of day.</li>
+      <li><strong>A day's budget is the target times 24 hours.</strong> A two-hour window at 8 µg/m³ uses 16 of the 360 µg·h/m³ a day allows at the WHO guideline. It is a way to compare hours, not a medical dose.</li>
+      <li><strong>Targets are real published values.</strong> WHO guideline: PM2.5 15, PM10 45, ozone 100, NO2 25 µg/m³. Interim target 4: 25, 50, 120, 50. Interim target 3: 37.5, 75, 160, 120.</li>
+    </ol>
+    <p id="disclaimer" class="disclaimer">
+      Clear Hour is not medical advice. Air quality varies street by street and hour by hour,
+      and the model is an estimate. If you have asthma, COPD, heart disease or are pregnant,
+      ask your clinician what to do on a bad day; the WHO guideline is a public-health
+      target, not a personal prescription. When the air is bad, the honest answer is often
+      to stay in or to move the outing.
+    </p>
+    <p id="sources">
+      Data: Open-Meteo air-quality and weather APIs (CC BY 4.0). Thresholds: WHO global air
+      quality guidelines 2021. Both are open, need no key, and are read from your browser.
+    </p>
+  </section>
+
+  <section class="section agents" id="agents" aria-labelledby="agents-heading">
+    <div class="section-head">
+      <h2 id="agents-heading">For other agents</h2>
+      <p>This page publishes an agent network, not just a chat box. Any other agentic website can ask Clear Hour the same question, and get the same answer.</p>
+    </div>
+    <div class="agents-grid">
+      <div class="agents-card">
+        <span class="agents-label">Network URL</span>
+        <code id="network-url">clear_hour</code>
+        <button class="button button-quiet" type="button" id="copy-network" data-url="clear_hour">Copy</button>
+        <p>Built from <a href="agent-manifest.json">agent-manifest.json</a> and <a href="clear_hour.network.json">clear_hour.network.json</a>. The definition is public and data-only; it runs in the caller's browser, on the caller's model and key.</p>
+      </div>
+      <div class="agents-card">
+        <span class="agents-label">Shared reads</span>
+        <p><code>check_air</code> and <code>find_clean_windows</code> are open to every origin through the action bridge, so a school page, a running club or a travel agent can ask before it plans anything outdoors. A window request carries no visitor data: a place, a length and a target.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+    <h2 id="assistant-heading">Ask Clear Hour</h2>
+    <p>Ask in your own words: “Should my daughter run at 4pm?” “When is the air best tomorrow morning?” “Plan a two-hour walk on Saturday.”</p>
+    <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. Nothing here is booked or sent to anyone else. Other agent sites that call this page get only the public reads named above.</p>
+    <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+    <div id="agent-app">
+      <div data-ns-slot="header"></div>
+      <div class="assistant-panels">
+        <div data-ns-slot="chat"></div>
+        <div data-ns-slot="agents"></div>
+      </div>
+      <div data-ns-slot="settings"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <p>Clear Hour · an entry in the Cognizant Open Agentic Web Challenge · data from Open-Meteo, thresholds from WHO 2021</p>
+  <p><a href="README.md">Read how it is built</a> · <a href="agent-manifest.json">manifest</a> · <a href="clear_hour.network.json">network</a></p>
+</footer>
+
+</body>
+</html>
