@@ -1,0 +1,28 @@
+name: unpack
+
+on:
+  push:
+    branches: [main]
+    paths: ["site.zip"]
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack the uploaded site
+        run: |
+          unzip -o site.zip -d .
+          rm -f site.zip
+          git rm -q --cached .github/workflows/unpack.yml >/dev/null 2>&1 || true
+          rm -f .github/workflows/unpack.yml
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Unpack site files" || echo "nothing to commit"
+          git push
