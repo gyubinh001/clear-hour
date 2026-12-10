@@ -1,9 +1,12 @@
 name: unpack
 
+# One-time helper: the site's files are uploaded as base64 parts, because the browser
+# session can add small text files but not a large binary. This joins them, unpacks the
+# archive over the repository, then removes the parts and itself.
 on:
   push:
     branches: [main]
-    paths: ["site.zip"]
+    paths: ["bundle/READY"]
 
 permissions:
   contents: write
@@ -13,16 +16,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Unpack the uploaded site
+      - name: Join the parts and unpack
         run: |
+          cat bundle/part*.b64 | base64 -d > site.zip
           unzip -o site.zip -d .
-          rm -f site.zip
-          git rm -q --cached .github/workflows/unpack.yml >/dev/null 2>&1 || true
+          rm -rf site.zip bundle
           rm -f .github/workflows/unpack.yml
       - name: Commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "Unpack site files" || echo "nothing to commit"
+          git commit -m "Add the Clear Hour site files"
           git push
