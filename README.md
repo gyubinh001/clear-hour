@@ -140,3 +140,9 @@ visitor's choice.
   starter (see `runtime/LICENSE.txt`).
 - The agent network and its instructions are public by design. Reuse is welcome with
   attribution.
+
+---
+
+## Author
+
+Built by **Gyubin Hwang** ([@gyubinh001](https://github.com/gyubinh001)). Other work: the free [Release Confidence CLI](https://github.com/gyubinh001/release-confidence-cli) and the [Release Confidence Kit](https://gyubinh.gumroad.com/l/release-confidence-kit).
