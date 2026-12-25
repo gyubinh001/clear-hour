@@ -10,9 +10,11 @@ import {
   clampDuration,
   localDate,
   nameLocation,
+  nextDate,
   searchPlaces,
   target as targetFor,
   weatherWord,
+  weekdayName,
 } from "./air.js";
 
 const STORE_KEY = "clear-hour-page-v1";
@@ -704,8 +706,8 @@ export class App {
     if (caption) {
       const first = upcoming[0];
       const last = upcoming[upcoming.length - 1];
-      const startDay = weekdayLabel(first.time).toLowerCase();
-      const endDay = weekdayLabel(last.time).toLowerCase();
+      const startDay = weekdayLabel(first.time, this.state.place?.timezone).toLowerCase();
+      const endDay = weekdayLabel(last.time, this.state.place?.timezone).toLowerCase();
       caption.textContent = `Next 24 hours: ${first.time.slice(11, 16)} ${startDay} to ${last.time.slice(11, 16)} ${endDay}. The line is the ${level.label} at ${level.pm25} µg/m³.`;
     }
     const legend = document.querySelector("#ribbon-legend");
@@ -750,7 +752,7 @@ export class App {
     const top = document.createElement("div");
     top.className = "window-top";
     const when = document.createElement("h3");
-    when.textContent = `${weekdayLabel(window.start)} ${window.start.slice(11, 16)}–${window.end.slice(11, 16)}`;
+    when.textContent = `${weekdayLabel(window.start, this.state.place?.timezone)} ${window.start.slice(11, 16)}–${window.end.slice(11, 16)}`;
     const badge = document.createElement("span");
     badge.className = "badge";
     badge.textContent = `${window.durationMinutes / 60} h`;
@@ -859,7 +861,7 @@ export class App {
       row.className = "plan-row";
       const text = document.createElement("div");
       const title = document.createElement("strong");
-      title.textContent = `${weekdayLabel(plan.start)} ${plan.start.slice(11, 16)} · ${plan.label}`;
+      title.textContent = `${weekdayLabel(plan.start, this.state.place?.timezone)} ${plan.start.slice(11, 16)} · ${plan.label}`;
       const meta = document.createElement("span");
       meta.textContent = [
         plan.place,
@@ -881,20 +883,23 @@ export class App {
 /**
  * A short weekday label for a service time.
  *
- * :param time: YYYY-MM-DDTHH:MM.
- * :return: Something like "Thu 14:00" without the hour, and "Today" when it is today.
+ * "Today" and "Tomorrow" are the place's own days, not the visitor's: a visitor in Seoul
+ * asking about Los Angeles at 06:20 is still on the previous afternoon there.
+ *
+ * :param time: YYYY-MM-DDTHH:MM in the place's time zone.
+ * :param timezone: The place's IANA zone, as the service returned it.
+ * :return: "Today", "Tomorrow" or a weekday such as "Thu".
  */
-function weekdayLabel(time) {
-  const date = new Date(`${time.slice(0, 10)}T12:00:00`);
-  const today = new Date();
-  if (date.toDateString() === today.toDateString()) {
+function weekdayLabel(time, timezone) {
+  const date = String(time).slice(0, 10);
+  const today = localDate(new Date(), timezone);
+  if (date === today) {
     return "Today";
   }
-  const tomorrow = new Date(today.getTime() + 86400000);
-  if (date.toDateString() === tomorrow.toDateString()) {
+  if (date === nextDate(today, 1)) {
     return "Tomorrow";
   }
-  return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][date.getDay()];
+  return weekdayName(time);
 }
 
 /**

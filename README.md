@@ -111,6 +111,8 @@ node skills/agentify-website/scripts/build_network.mjs clear_hour.hocon --manife
 
 # the tests: the network, the actions, the window maths, the page operations
 node --test "tests/*.test.mjs"
+# (17 tests; the page tests build their hours from today's date, so they pass on any day
+# and in any time zone)
 
 # serve locally with the CORS headers a real host must send
 node skills/agentify-website/scripts/serve_site.mjs . --port 8099
@@ -133,11 +135,16 @@ visitor's choice.
 
 ## Data and licences
 
+- Clear Hour's own code — the page (`index.html`, `app.js`, `air.js`, `site-actions.js`,
+  `site.js`, the stylesheets), the agent network (`clear_hour.hocon`,
+  `clear_hour.network.json`) and its instructions — is **MIT licensed** (see [`LICENSE`](LICENSE)).
+  Everything you build is open source, so every file the page ships can be reused.
 - Air quality and weather: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0), read from the
   browser, no key.
 - Thresholds: [WHO global air quality guidelines, 2021](https://www.who.int/publications/i/item/9789240034228).
 - Browser runtime: the nsdeploy runtime as republished in the Cognizant `agentify-website`
-  starter (see `runtime/LICENSE.txt`).
+  starter under `runtime/`, Apache 2.0 (see `runtime/LICENSE.txt`). It keeps its own licence.
+- Fonts: a subset of Liberation Sans, SIL OFL 1.1 (see `fonts/LICENSE-Liberation.txt`).
 - The agent network and its instructions are public by design. Reuse is welcome with
   attribution.
 

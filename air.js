@@ -310,7 +310,7 @@ export function findWindows(conditions, options = {}) {
       flush();
       continue;
     }
-    if (new Date(`${hour.time}:00`).getTime() + 3600 * 1000 <= now.getTime()) {
+    if (hourEnd(hour.time, conditions.timezone) <= now.getTime()) {
       flush();
       continue;
     }
@@ -471,6 +471,73 @@ function datesForDay(day, now, conditions, hours) {
 }
 
 /**
+ * The offset of a time zone from UTC at a moment, in milliseconds (east is positive).
+ * Returns null when the zone is unknown.
+ */
+function zoneOffset(moment, timezone) {
+  try {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: timezone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(moment);
+    const get = (type) => Number(parts.find((part) => part.type === type)?.value);
+    const asUtc = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"), get("second"));
+    return Number.isFinite(asUtc) ? asUtc - Math.floor(moment.getTime() / 1000) * 1000 : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+/**
+ * Turn a service time, written in the place's own time zone, into milliseconds since the
+ * epoch. Returns null when the zone is unknown or the time cannot be read.
+ *
+ * A service time has no offset, so it cannot be handed to Date directly without assuming
+ * the visitor's own time zone. This reads it in the place's zone instead, so a visitor in
+ * Seoul asking about Los Angeles sees Los Angeles hours.
+ *
+ * :param time: YYYY-MM-DDTHH:MM in the place's time zone.
+ * :param timezone: An IANA zone, as the service returned it.
+ * :return: Milliseconds since the epoch, or null.
+ */
+export function localTimeToEpoch(time, timezone) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(time || ""));
+  if (!match || !timezone) {
+    return null;
+  }
+  const [, year, month, day, hour, minute] = match.map(Number);
+  const naive = Date.UTC(year, month - 1, day, hour, minute);
+  const offset = zoneOffset(new Date(naive), timezone);
+  if (offset === null) {
+    return null;
+  }
+  let epoch = naive - offset;
+  const refined = zoneOffset(new Date(epoch), timezone);
+  if (refined !== null && refined !== offset) {
+    epoch = naive - refined;
+  }
+  return epoch;
+}
+
+/**
+ * The moment an hour ends (start plus one hour), in the place's own time zone.
+ * Falls back to the visitor's own zone only when the zone is unknown.
+ */
+function hourEnd(time, timezone) {
+  const start = localTimeToEpoch(time, timezone);
+  if (start !== null) {
+    return start + 3600 * 1000;
+  }
+  return new Date(`${time}:00`).getTime() + 3600 * 1000;
+}
+
+/**
  * Format a date in the place's own time zone.
  *
  * :param date: The moment.
@@ -524,11 +591,13 @@ function isoHour(time) {
  * :return: A short weekday such as "Thu".
  */
 export function weekdayName(time) {
-  const date = new Date(`${time}:00`);
+  // The weekday belongs to the calendar date the service wrote, so read it as that
+  // date's own day rather than shifting it through the visitor's time zone.
+  const date = new Date(`${String(time).slice(0, 10)}T12:00:00Z`);
   if (Number.isNaN(date.getTime())) {
     return "";
   }
-  return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][date.getDay()];
+  return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][date.getUTCDay()];
 }
 
 /**
