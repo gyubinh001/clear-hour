@@ -13,6 +13,43 @@ import { ScriptedModel } from "./scripted_model.mjs";
 const NETWORK = "clear_hour";
 const BASE = "http://localhost:8099";
 const NOW = new Date("2026-12-10T06:20:00+09:00");
+const TZ = "Asia/Seoul";
+
+/**
+ * The calendar date of a moment in the place's own time zone (YYYY-MM-DD).
+ */
+function dateIn(moment) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: TZ,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(moment);
+  const get = (type) => parts.find((part) => part.type === type).value;
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}
+
+/**
+ * The local time of a moment as the services write it (YYYY-MM-DDTHH:00), in the
+ * place's own time zone, so the tests read the same in any machine time zone.
+ */
+function timeIn(moment) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: TZ,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(moment);
+  const get = (type) => parts.find((part) => part.type === type).value;
+  return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:00`;
+}
+
+/** The start of today (00:00) in the place's time zone. */
+function todayStart() {
+  return new Date(`${dateIn(new Date())}T00:00:00+09:00`);
+}
 
 // A storage stand-in, so the page keeps its state where it would in a browser.
 const store = new Map();
@@ -39,16 +76,17 @@ const { TraceBus } = await import("../runtime/trace.js");
 /**
  * Hourly conditions for two days, built from a simple table so each test can read its
  * own expectations by hand. Local times are the place's own, as the services return them.
+ *
+ * The window tests pass a fixed start and time (`NOW`) so their expected times are stable.
+ * The page's own operations always read the real clock, so `pageWith` starts the table at
+ * the start of today instead — the tests then pass on any day they are run.
  */
-function conditions(pm25ByHour, extra = {}) {
-  const start = new Date("2026-12-10T00:00:00+09:00");
+function conditions(pm25ByHour, extra = {}, start = new Date("2026-12-10T00:00:00+09:00")) {
   const hours = [];
   for (let index = 0; index < 48; index += 1) {
     const moment = new Date(start.getTime() + index * 3600 * 1000);
-    const pad = (number) => `${number}`.padStart(2, "0");
-    const time = `${moment.getFullYear()}-${pad(moment.getMonth() + 1)}-${pad(moment.getDate())}T${pad(moment.getHours())}:00`;
     hours.push({
-      time,
+      time: timeIn(moment),
       pm25: pm25ByHour[index] ?? 0,
       pm10: extra.pm10 ?? 20,
       ozone: extra.ozone ?? 30,
@@ -62,23 +100,23 @@ function conditions(pm25ByHour, extra = {}) {
       isDay: 1,
     });
   }
+  const dates = [...new Set(hours.map((hour) => hour.time.slice(0, 10)))];
   return {
-    timezone: "Asia/Seoul",
+    timezone: TZ,
     hours,
-    days: [
-      { date: "2026-12-10", sunrise: "2026-12-10T07:36", sunset: "2026-12-10T17:15" },
-      { date: "2026-12-11", sunrise: "2026-12-11T07:37", sunset: "2026-12-11T17:15" },
-    ],
+    days: dates.map((date) => ({ date, sunrise: `${date}T07:36`, sunset: `${date}T17:15` })),
   };
 }
 
 /**
- * A page with a place and conditions loaded, without any network call.
+ * A page with a place and conditions loaded, without any network call. The conditions run
+ * from today 00:00 (in the place's time zone) for 48 hours, so "next 48 hours" always
+ * has today and tomorrow whatever the date and hour the tests run at.
  */
 function pageWith(pm25ByHour, extra = {}) {
   const app = new App();
   app.state.place = { name: "Incheon", region: "South Korea", latitude: 37.456, longitude: 126.705, timezone: "Asia/Seoul" };
-  app.state.conditions = conditions(pm25ByHour, extra);
+  app.state.conditions = conditions(pm25ByHour, extra, todayStart());
   app.refreshWindows();
   return app;
 }
@@ -251,6 +289,42 @@ test("windows: tomorrow is only tomorrow, and nothing starts in the past", () =>
   assert.ok(today.every((window) => window.start >= "2026-12-10T07:00"), "no window starts before now");
 });
 
+test("windows: the clock is the place's own, not the visitor's", () => {
+  // 06:20 on Dec 10 in Seoul is 13:20 on Dec 9 in Los Angeles (PST, UTC-8). The hours
+  // are written in Los Angeles time: 13:00 has started, 12:00 has ended, 14:00 is ahead.
+  const hours = [];
+  for (let hour = 8; hour <= 19; hour += 1) {
+    hours.push({
+      time: `2026-12-09T${`${hour}`.padStart(2, "0")}:00`,
+      pm25: 5,
+      pm10: 20,
+      ozone: 30,
+      no2: 10,
+      aqi: 20,
+      temperature: 12,
+      precipProbability: 0,
+      wind: 5,
+      humidity: 50,
+      weatherCode: 1,
+      isDay: 1,
+    });
+  }
+  const data = {
+    timezone: "America/Los_Angeles",
+    hours,
+    days: [{ date: "2026-12-09", sunrise: "2026-12-09T06:50", sunset: "2026-12-09T16:45" }],
+  };
+  const windows = air.findWindows(data, { target: "aqg", durationMinutes: 60, day: "today", daylightOnly: true, now: NOW });
+  assert.ok(windows.length > 0, "the Los Angeles afternoon is still ahead");
+  assert.equal(windows[0].start, "2026-12-09T13:00", "the hour in progress there counts");
+  assert.ok(
+    windows.every((window) => window.start >= "2026-12-09T13:00"),
+    "12:00 in Los Angeles has already ended when it is 06:20 in Seoul",
+  );
+  // The weekday is the date the service wrote, whatever zone the visitor is in.
+  assert.equal(air.weekdayName("2026-12-09T13:00"), "Wed");
+});
+
 test("durations are clamped to whole hours the site offers", () => {
   assert.equal(air.clampDuration(30), 60);
   assert.equal(air.clampDuration(90), 120);
@@ -266,9 +340,10 @@ test("the read actions leave the page as it was", async () => {
   assert.ok(state.windows.length > 0);
   assert.equal(state.target.pm25, 15);
 
+  const tomorrow = air.nextDate(dateIn(new Date()), 1);
   const windows = app.findCleanWindows({ day: "tomorrow", durationMinutes: 180 });
   assert.ok(windows.ok);
-  assert.ok(windows.windows.every((window) => window.start.startsWith("2026-12-11")));
+  assert.ok(windows.windows.every((window) => window.start.startsWith(tomorrow)));
   assert.equal(app.state.prefs.durationMinutes, 120, "a read leaves the visitor's settings alone");
   assert.deepEqual(document.snapshot(), before, "a read draws nothing new");
 });
@@ -319,7 +394,7 @@ test("plans: saved once, refused twice, removed by id", async () => {
 
 test("the page keeps a plan between visits", () => {
   const app = pageWith(new Array(48).fill(6));
-  app.planOuting({ start: "2026-12-10T12:00", label: "lunch outside" });
+  app.planOuting({ start: `${dateIn(new Date())}T12:00`, label: "lunch outside" });
   const reloaded = new App();
   reloaded.restore();
   assert.equal(reloaded.state.plans.length, 1);
@@ -334,11 +409,11 @@ test("an agent turn reads the page through website_get_air_state", async () => {
   const config = JSON.parse(await readFile(new URL(`../${NETWORK}.network.json`, import.meta.url), "utf8"));
   const model = new ScriptedModel([
     { tool: "website_get_air_state", arguments: {} },
-    { tool: "website_find_clean_windows", arguments: { day: "today", durationMinutes: 60 } },
-    { text: "The air is clean enough for an hour outside this morning." },
+    { tool: "website_find_clean_windows", arguments: { day: "tomorrow", durationMinutes: 60 } },
+    { text: "The air is clean enough for an hour outside tomorrow." },
   ]);
   const ctx = context(config, manifest, actions, model);
-  const answer = await runAgent(ctx, "clear_hour_assistant", "Is now a good time to go out?");
+  const answer = await runAgent(ctx, "clear_hour_assistant", "Is tomorrow a good time to go out?");
   assert.match(answer.text, /clean/i);
   const first = model.toolResults(1)[0];
   assert.equal(first.status, "succeeded");
