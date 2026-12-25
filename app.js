@@ -9,6 +9,7 @@ import {
   findWindows,
   clampDuration,
   localDate,
+  localTimeToEpoch,
   nameLocation,
   nextDate,
   searchPlaces,
@@ -515,8 +516,8 @@ export class App {
     const conditions = this.state.conditions;
     const hours = conditions?.hours || [];
     const nowHour = hours.find((hour) => {
-      const start = new Date(`${hour.time}:00`);
-      return start <= now && new Date(start.getTime() + 3600 * 1000) > now;
+      const bounds = hourBounds(hour.time, conditions?.timezone);
+      return bounds.start <= now.getTime() && bounds.end > now.getTime();
     }) || hours[0] || null;
     const today = conditions ? localDate(now, conditions.timezone) : now.toISOString().slice(0, 10);
     const todayDay = conditions?.days?.find((day) => day.date === today) || null;
@@ -669,7 +670,7 @@ export class App {
     }
     host.dataset.empty = "false";
     const now = Date.now();
-    const upcoming = hours.filter((hour) => new Date(`${hour.time}:00`).getTime() + 3600 * 1000 > now).slice(0, 24);
+    const upcoming = hours.filter((hour) => hourBounds(hour.time, state.conditions?.timezone).end > now).slice(0, 24);
     const best = state.windows[0] || null;
     const scale = Math.max(level.pm25 * 1.8, ...upcoming.map((hour) => hour.pm25 || 0), 1);
     const targetLine = document.createElement("div");
@@ -806,8 +807,8 @@ export class App {
     const hours = state.conditions?.hours || [];
     const now = Date.now();
     const hour = hours.find((entry) => {
-      const start = new Date(`${entry.time}:00`).getTime();
-      return start <= now && start + 3600 * 1000 > now;
+      const bounds = hourBounds(entry.time, state.conditions?.timezone);
+      return bounds.start <= now && bounds.end > now;
     }) || hours[0];
     if (!hour) {
       host.replaceChildren();
@@ -878,6 +879,19 @@ export class App {
       return row;
     }));
   }
+}
+
+/**
+ * The start and end of a service hour, read in the place's own time zone rather than the
+ * visitor's. Falls back to the visitor's zone only when the place's zone is unknown.
+ *
+ * :param time: YYYY-MM-DDTHH:MM in the place's time zone.
+ * :param timezone: The place's IANA zone, as the service returned it.
+ * :return: {start, end} in milliseconds since the epoch.
+ */
+function hourBounds(time, timezone) {
+  const start = localTimeToEpoch(time, timezone) ?? new Date(`${time}:00`).getTime();
+  return { start, end: start + 3600 * 1000 };
 }
 
 /**

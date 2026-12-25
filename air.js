@@ -322,7 +322,7 @@ export function findWindows(conditions, options = {}) {
   }
   flush();
 
-  const windows = runs.map((run) => describeWindow(run, level));
+  const windows = runs.map((run) => describeWindow(run, level, conditions.timezone));
   const unique = [];
   const seen = new Set();
   for (const window of windows.sort((a, b) => (a.pm25Mean - b.pm25Mean) || a.start.localeCompare(b.start))) {
@@ -352,13 +352,16 @@ export function findWindows(conditions, options = {}) {
  *
  * :param run: The hours, in order.
  * :param level: The target object.
+ * :param timezone: The place's IANA zone, so the end hour is counted on its own clock.
  * :return: The window with its averages and its share of a day's exposure budget.
  */
-export function describeWindow(run, level) {
+export function describeWindow(run, level, timezone = null) {
   const first = run[0];
   const last = run[run.length - 1];
-  const endHour = new Date(`${last.time}:00`).getTime() + 3600 * 1000;
-  const endTime = isoHour(endHour);
+  const lastStart = localTimeToEpoch(last.time, timezone);
+  const endTime = lastStart === null
+    ? isoHour(new Date(`${last.time}:00`).getTime() + 3600 * 1000)
+    : isoHourIn(timezone, lastStart + 3600 * 1000);
   const exposure = Math.round(run.reduce((sum, hour) => sum + (hour.pm25 ?? 0), 0) * 10) / 10;
   const budget = level.pm25 * 24;
   return {
@@ -582,6 +585,30 @@ function isoHour(time) {
   const date = new Date(time);
   const pad = (number) => `${number}`.padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:00`;
+}
+
+/**
+ * Write a moment as a service hour (YYYY-MM-DDTHH:00) in the place's own time zone.
+ *
+ * :param timezone: An IANA zone.
+ * :param time: Milliseconds since the epoch.
+ * :return: YYYY-MM-DDTHH:00 in that zone, or the visitor's zone when it is unknown.
+ */
+function isoHourIn(timezone, time) {
+  try {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: timezone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(new Date(time));
+    const get = (type) => parts.find((part) => part.type === type)?.value || "";
+    return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:00`;
+  } catch (error) {
+    return isoHour(time);
+  }
 }
 
 /**
