@@ -317,6 +317,7 @@ test("windows: the clock is the place's own, not the visitor's", () => {
   const windows = air.findWindows(data, { target: "aqg", durationMinutes: 60, day: "today", daylightOnly: true, now: NOW });
   assert.ok(windows.length > 0, "the Los Angeles afternoon is still ahead");
   assert.equal(windows[0].start, "2026-12-09T13:00", "the hour in progress there counts");
+  assert.equal(windows[0].end, "2026-12-09T14:00", "the end hour is counted on the place's clock too");
   assert.ok(
     windows.every((window) => window.start >= "2026-12-09T13:00"),
     "12:00 in Los Angeles has already ended when it is 06:20 in Seoul",
