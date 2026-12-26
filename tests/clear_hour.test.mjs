@@ -200,9 +200,15 @@ test("every action is registered, local-only, and named in the manifest", async 
     assert.equal(entry.availability, "local-only", `${entry.name} is local-only`);
     assert.ok(["read", "write", "irreversible"].includes(entry.effect));
   }
-  // This page has nothing that cannot be undone, so nothing asks for a confirmation.
+  // Removing a saved plan is the one thing the page cannot undo, so the runtime asks the
+  // visitor before it runs; every other action is a read or a reversible write.
   assert.deepEqual(AssistantMount.DIALOGS, {});
-  assert.ok(!catalog.some((entry) => entry.effect === "irreversible"));
+  assert.deepEqual(
+    catalog.filter((entry) => entry.effect === "irreversible").map((entry) => entry.name),
+    ["cancel_plan"],
+  );
+  const cancel = catalog.find((entry) => entry.name === "cancel_plan");
+  assert.match(cancel.description, /cannot be undone/i);
 });
 
 test("windows: the target, the rain chance and daylight decide", () => {
