@@ -99,7 +99,15 @@ How to work:
 {cruse_rules}
 """,
             "tools": [
-                "hour_finder"
+                "hour_finder",
+                "website_get_air_state",
+                "website_search_place",
+                "website_set_place",
+                "website_set_target",
+                "website_find_clean_windows",
+                "website_plan_outing",
+                "website_cancel_plan",
+                "website_refresh_air"
             ]
         },
         {
@@ -126,7 +134,10 @@ How to work:
 - Return a short plain-text answer: the layout of the day, the windows that qualify with their start, end, average and peak PM2.5, the rain chance, and the share of a day's budget, then the windows that come closest when none qualifies, with the reason they fail.
 - Name the numbers you used, and say plainly when the data does not answer the question. Do not ask the visitor anything yourself: where the rules above say to tell or ask the visitor, say it in your answer.
 """,
-            "tools": []
+            "tools": [
+                "website_get_air_state",
+                "website_find_clean_windows"
+            ]
         }
     ]
 }

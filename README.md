@@ -56,6 +56,12 @@ Eight site actions, wrapped around the page's own functions:
 | `cancel_plan` | irreversible | removes one plan, after the visitor confirms in the runtime's dialog |
 | `refresh_air` | write | reads the services again |
 
+Each action the manifest lists in `actions.agentTools` is a `website_<action>` tool, and an
+agent is offered only the ones its own `tools` list names. The published network carries a
+toolbox agent (`website_<action>`) for each, as the builder adds when an agent lists the name:
+`clear_hour_assistant` lists `hour_finder` and all eight `website_*` tools, and `hour_finder`
+lists the two reads it calls (`website_get_air_state`, `website_find_clean_windows`).
+
 There is **one irreversible action**: `cancel_plan` deletes a saved plan from the visitor's
 browser and the page has no undo for it. So the runtime's confirmation dialog stays in place
 and waits for the visitor's yes: it names `cancel_plan` and shows the plan id it would
