@@ -175,7 +175,27 @@ test("the network validates and matches its manifest", async () => {
   }
   // The specialist exists and only the front agent can reach it.
   assert.ok(config.tools.some((agent) => agent.name === "hour_finder"));
-  assert.deepEqual(front.tools, ["hour_finder"]);
+  const websiteTools = [
+    "website_get_air_state",
+    "website_search_place",
+    "website_set_place",
+    "website_set_target",
+    "website_find_clean_windows",
+    "website_plan_outing",
+    "website_cancel_plan",
+    "website_refresh_air",
+  ];
+  assert.deepEqual(front.tools, ["hour_finder", ...websiteTools]);
+  // Each website action the agents list has its toolbox agent in the network,
+  // and the specialist lists only the two reads it calls.
+  const specialist = config.tools.find((agent) => agent.name === "hour_finder");
+  assert.deepEqual(specialist.tools, ["website_get_air_state", "website_find_clean_windows"]);
+  for (const name of websiteTools) {
+    assert.ok(
+      config.tools.some((agent) => agent.name === name && agent.toolbox === name),
+      `${name} has its toolbox agent`,
+    );
+  }
   // Published instructions stay inside the runtime's budget.
   assert.ok(front.instructions.length < 6000, "the front agent's instructions stay short");
 });
