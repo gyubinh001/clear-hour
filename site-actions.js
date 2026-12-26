@@ -258,15 +258,16 @@ class SiteActions {
   }
 
   /**
-   * The write that takes a plan out of the list.
+   * The irreversible write that takes a plan out of the list: the entry, its label and its id
+   * are gone and the page has no undo, so the runtime asks the visitor before this runs.
    *
    * :return: The action definition.
    */
   static cancelPlanAction() {
     return {
       name: "cancel_plan",
-      description: "Remove one plan from the visitor's list by its id. Call it when the visitor asks to cancel or forget a plan, and only for an id from website_get_air_state. Returns the remaining plans.",
-      effect: "write",
+      description: "Remove one plan from the visitor's list by its id. Call it when the visitor asks to cancel or forget a plan, and only for an id from website_get_air_state. Removing a plan cannot be undone, so the page asks the visitor to confirm first; if they decline, nothing is removed. Returns the remaining plans.",
+      effect: "irreversible",
       inputSchema: {
         type: "object",
         additionalProperties: false,

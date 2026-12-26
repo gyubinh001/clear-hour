@@ -53,12 +53,14 @@ Eight site actions, wrapped around the page's own functions:
 | `set_target` | write | WHO guideline, interim target 4 or interim target 3 |
 | `find_clean_windows` | read | answers for any length, day and daylight rule without changing the page |
 | `plan_outing` | write | saves a window in the visitor's plan, in their browser |
-| `cancel_plan` | write | removes one plan |
+| `cancel_plan` | irreversible | removes one plan, after the visitor confirms in the runtime's dialog |
 | `refresh_air` | write | reads the services again |
 
-There are **no irreversible actions**: a plan lives in the visitor's browser and can be removed
-there, and the page books, pays or sends nothing. So the runtime's own confirmation callback is
-left exactly as it is.
+There is **one irreversible action**: `cancel_plan` deletes a saved plan from the visitor's
+browser and the page has no undo for it. So the runtime's confirmation dialog stays in place
+and waits for the visitor's yes: it names `cancel_plan` and shows the plan id it would
+remove, and nothing is removed when the visitor declines. Every other action is a read or a
+reversible write, and the page books, pays or sends nothing.
 
 ## Being called by other agent sites
 

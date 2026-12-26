@@ -1,9 +1,10 @@
 // Mounts the assistant inside the page. Load it with:
 //   <script type="module" src="site.js"></script>
 // The page needs the mount markup from the skill's assistant-section.html.
-// There are no irreversible actions on this page: a plan lives in the visitor's own
-// browser and can be removed there, and the page books, pays or sends nothing. So the
-// runtime's own confirmation callback stays in place for anything a partner site adds.
+// One action is irreversible: cancel_plan deletes a saved plan from the visitor's own
+// browser, and the page has no undo for it. So the runtime's own confirmation dialog stays
+// in place: it names the action, shows its arguments and waits for the visitor's yes
+// before the plan is removed. The page books, pays or sends nothing.
 import { App } from "./app.js";
 import { ChatFollow } from "./chat-follow.js";
 
@@ -17,7 +18,8 @@ export class AssistantMount {
   static GREETING = "I can read the air for any place you name, find the hours that suit the WHO limit you pick, and keep an outdoor plan for you. Ask me something like “Is 4pm good for a run?” or “Plan a two-hour walk tomorrow morning.”";
 
   /**
-   * The confirmation dialog's words for each irreversible action. This page has none.
+   * This page writes no dialog words of its own: the runtime's confirmation dialog, which
+   * names cancel_plan and shows the plan id it would remove, is used as published.
    */
   static DIALOGS = {};
 
