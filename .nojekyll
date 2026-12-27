@@ -1,0 +1,1 @@
+# Disable Jekyll on GitHub Pages so the .well-known discovery files are served as-is.
